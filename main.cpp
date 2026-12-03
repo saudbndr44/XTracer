@@ -94,7 +94,7 @@ vec3 trace(int x, int y){
   for(int i = 0; i < MaxBounces; i++){
     HitInfo info = castRay({origin, dir});
     if(!info.isHit){
-      light += throughput * vec3{0.1f, 0.13f, 0.2f};
+      light += throughput * vec3{0.14f, 0.16f, 0.22f};
       break;
     }
     if(info.emmission > 0){
@@ -120,13 +120,10 @@ void render(){
       vec3 color = {0, 0, 0};
       for(int i = 0; i < SPP; i++) color += trace(x, y);
       color /= SPP;
-      if(framesRendered == 0){
-        accum[y*winWIDTH+x] = vec3{(float)clampByte(color.x), (float)clampByte(color.y), (float)clampByte(color.z)};
-        putPixel(x, y, rgb((float)clampByte(color.x), (float)clampByte(color.y), (float)clampByte(color.z)));
-      }else{
-        accum[y*winWIDTH+x] += vec3{(float)clampByte(color.x), (float)clampByte(color.y), (float)clampByte(color.z)};
-        putPixel(x, y, rgb(accum[y*winWIDTH+x].x/framesRendered, accum[y*winWIDTH+x].y/framesRendered, accum[y*winWIDTH+x].z/framesRendered));
-      }
+      int i = y*winWIDTH+x;
+      accum[i] += color;
+      vec3 avg = accum[i] / (float)framesRendered;
+      putPixel(x, y, rgb(clampByte(avg.x), clampByte(avg.y), clampByte(avg.z)));
     } 
   }
 }
