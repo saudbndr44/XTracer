@@ -1,10 +1,11 @@
 #include "lib\window.h"
+#include "structs.h"
 #include <cmath>
 using namespace std;
 
 const int winWIDTH  = 1920/2;
 const int winHEIGHT = 1080/2;
-
+Camera cam = {{0, 0, 0}, 90, 0, 0};
 int main(){
   openWindow(winWIDTH, winHEIGHT, "XTracer");
   setTargetFPS(0);
