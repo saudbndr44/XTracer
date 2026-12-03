@@ -61,8 +61,20 @@ HitInfo castRay(Ray r){
   return closest;
 }
 
+thread_local uint32_t rngState = 123456789u;
+float rnd(){
+  rngState ^= rngState << 13;
+  rngState ^= rngState >> 17;
+  rngState ^= rngState << 5;
+  return (rngState >> 8) * (1.0f / 16777216.0f);
+}
+
 vec3 randomUnitVector(){
-  return {rand()/(float)RAND_MAX, rand()/(float)RAND_MAX, rand()/(float)RAND_MAX};
+  while(true){
+    vec3 p = {rnd()*2 - 1, rnd()*2 - 1, rnd()*2 - 1};
+    float l2 = dot(p, p);
+    if(l2 > 1e-6f && l2 <= 1) return p / sqrtf(l2);
+  }
 }
 
 vec3 reflect(vec3 dir, vec3 normal, float roughness){
@@ -75,14 +87,15 @@ vec3 trace(int x, int y){
   vec3 origin = cam.position, dir = vec3{dx, dy, 1}.normalize();
   vec3 light = {0, 0, 0};
   vec3 throughput = {1, 1, 1};
-  int MaxBounces = 3;
+  int MaxBounces = 5;
   for(int i = 0; i < MaxBounces; i++){
     HitInfo info = castRay({origin, dir});
     if(!info.isHit){
-      light += throughput * vec3{0.07f, 0.10f, 0.14f};
+      light += throughput * vec3{0.1f, 0.13f, 0.2f};
       break;
     }
     if(info.emmission > 0){
+      throughput *= info.color/255.0f;
       light += throughput*info.emmission;
       break;
     }
@@ -93,11 +106,24 @@ vec3 trace(int x, int y){
   return light*255;
 }
 
+vector<vec3> accum(winWIDTH*winHEIGHT);
+int framesRendered = 1;
+
 void render(){
+  int SPP = 2;
+  #pragma omp parallel for schedule(dynamic, 4)
   for(int y = 0; y < winHEIGHT; y++){
     for(int x = 0; x < winWIDTH; x++){
-      vec3 color = trace(x, y);
-      putPixel(x, y, rgb(clampByte(color.x), clampByte(color.y), clampByte(color.z)));
+      vec3 color = {0, 0, 0};
+      for(int i = 0; i < SPP; i++) color += trace(x, y);
+      color /= SPP;
+      if(framesRendered == 0){
+        accum[y*winWIDTH+x] = vec3{(float)clampByte(color.x), (float)clampByte(color.y), (float)clampByte(color.z)};
+        putPixel(x, y, rgb((float)clampByte(color.x), (float)clampByte(color.y), (float)clampByte(color.z)));
+      }else{
+        accum[y*winWIDTH+x] += vec3{(float)clampByte(color.x), (float)clampByte(color.y), (float)clampByte(color.z)};
+        putPixel(x, y, rgb(accum[y*winWIDTH+x].x/framesRendered, accum[y*winWIDTH+x].y/framesRendered, accum[y*winWIDTH+x].z/framesRendered));
+      }
     } 
   }
 }
@@ -106,7 +132,7 @@ int main(){
   openWindow(winWIDTH, winHEIGHT, "XTracer");
   setTargetFPS(0);
   worldSpheres.push_back({{0, 0, 3}, {0, 128, 255}, 1.0f, 1.0f, 0.0f});
-  worldSpheres.push_back({{0, 5, 0}, {255, 255, 127}, 3.0f, 0.0f, 10.0f});
+  worldSpheres.push_back({{0, 5, 3}, {255, 255, 100}, 3.0f, 0.0f, 10.0f});
   float ft = 0.49;
   while(windowOpen()){
     float dt = getDeltaTime();
@@ -118,6 +144,7 @@ int main(){
     trig();
     render();
     drawScreen();
+    framesRendered++;
   }
   closeWindow();
   return 0;
