@@ -1,0 +1,64 @@
+{
+  // Ctrl+Shift+B = Build. Change "main.cpp" / "game.exe" below if your files are named differently.
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Build",
+      "type": "cppbuild",
+      "command": "C:\\msys64\\ucrt64\\bin\\g++.exe",
+      "args": [
+        "-std=c++17",
+        "-pthread",
+        "-O2",
+        "-march=native",
+        "-Wall",
+        "-Ilibs",
+        "${file}",
+        "-o",
+        "${fileDirname}\\${fileBasenameNoExtension}.exe",
+        "-lgdi32",
+        "-fopenmp",
+        "-lSDL3",
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}",
+        "env": { "PATH": "C:\\msys64\\ucrt64\\bin;${env:PATH}" }
+      },
+      "problemMatcher": ["$gcc"],
+      "group": { "kind": "build", "isDefault": true },
+      "detail": "Optimized build, runs on any PC (no DLLs needed)"
+    },
+    {
+      "label": "Build (debug)",
+      "type": "cppbuild",
+      "command": "C:\\msys64\\ucrt64\\bin\\g++.exe",
+      "args": [
+        "-std=c++17",
+        "-g",
+        "-O0",
+        "-Wall",
+        "-Ilibs",
+        "${workspaceFolder}\\main.cpp",
+        "-o",
+        "${workspaceFolder}\\game_debug.exe",
+        "-lgdi32",
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}",
+        "env": { "PATH": "C:\\msys64\\ucrt64\\bin;${env:PATH}" }
+      },
+      "problemMatcher": ["$gcc"],
+      "group": "build",
+      "detail": "Unoptimized with debug info, used by F5"
+    },
+    {
+      "label": "Run",
+      "type": "process",
+      "command": "${workspaceFolder}\\game.exe",
+      "options": { "cwd": "${workspaceFolder}" },
+      "dependsOn": ["Build"],
+      "problemMatcher": [],
+      "detail": "Build, then run game.exe (Ctrl+Shift+P > Run Task > Run)"
+    }
+  ]
+}
