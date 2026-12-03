@@ -1,10 +1,11 @@
 #include "lib\window.h"
 #include "lib\structs.h"
 #include <cmath>
+#include <omp.h>
 using namespace std;
 
-const int winWIDTH  = 1920/2;
-const int winHEIGHT = 1080/2;
+const int winWIDTH  = 1920/1.5;
+const int winHEIGHT = 1080/1.5;
 float aspect = winWIDTH/(float)winHEIGHT;
 Camera cam = {{0, 0, 0}, 110, 0, 0};
 #define PI 3.141592654
@@ -40,7 +41,7 @@ HitInfo rayFloorIntersect(Ray r, float floorHeight){
   }
   vec3 normal = floorHeight > 0 ? vec3{0, -1, 0} : vec3{0, 1, 0};
   vec3 hitPoint = r.origin + r.dir*t;
-  vec3 color  = (((int)(hitPoint.x) + (int)(hitPoint.z)) & 1) == 0 ? vec3{255, 255, 255} : vec3{33, 33, 33};
+  vec3 color  = (int(floor(hitPoint.x) + floor(hitPoint.z)) & 1) ? vec3{255, 255, 255} : vec3{33, 33, 33};
   return {true, t, color, normal, 1.f, 0.f};
 }
 
@@ -78,8 +79,9 @@ vec3 randomUnitVector(){
 }
 
 vec3 reflect(vec3 dir, vec3 normal, float roughness){
-  normal += randomUnitVector()*roughness;
-  return ((dir - normal * 2.0 * dot(dir, normal)));
+  vec3 mirror  = dir - normal * 2.0f * dot(dir, normal);
+  vec3 diffuse = (normal + randomUnitVector()).normalize();
+  return (mirror + (diffuse - mirror) * roughness).normalize();
 }
 
 vec3 trace(int x, int y){
@@ -132,8 +134,9 @@ void render(){
 int main(){
   openWindow(winWIDTH, winHEIGHT, "XTracer");
   setTargetFPS(0);
-  worldSpheres.push_back({{0, 0, 3}, {0, 128, 255}, 1.0f, 1.0f, 0.0f});
-  worldSpheres.push_back({{0, 5, 3}, {255, 255, 100}, 3.0f, 0.0f, 10.0f});
+  worldSpheres.push_back({{-2, 0, 5}, {255, 0, 0}, 1.0f, 0.0f, 1.0f});
+  worldSpheres.push_back({{ 0, 0, 5}, {0, 255, 0}, 1.0f, 0.0f, 1.0f});
+  worldSpheres.push_back({{ 2, 0, 5}, {0, 0, 255}, 1.0f, 0.0f, 1.0f});
   float ft = 0.49;
   while(windowOpen()){
     float dt = getDeltaTime();
