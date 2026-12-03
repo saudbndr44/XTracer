@@ -78,7 +78,8 @@ vec3 randomUnitVector(){
 }
 
 vec3 reflect(vec3 dir, vec3 normal, float roughness){
-  return ((dir - normal * 2.0 * dot(dir, normal)) + randomUnitVector()*roughness).normalize();
+  normal += randomUnitVector()*roughness;
+  return ((dir - normal * 2.0 * dot(dir, normal)));
 }
 
 vec3 trace(int x, int y){
