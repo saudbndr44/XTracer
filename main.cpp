@@ -5,10 +5,108 @@ using namespace std;
 
 const int winWIDTH  = 1920/2;
 const int winHEIGHT = 1080/2;
-Camera cam = {{0, 0, 0}, 90, 0, 0};
+float aspect = winWIDTH/(float)winHEIGHT;
+Camera cam = {{0, 0, 0}, 110, 0, 0};
+#define PI 3.141592654
+float camTanHalf;
+vector<Sphere> worldSpheres;
+void trig(){
+  camTanHalf = tanf(cam.fovX * (PI/180) * 0.5);
+}
+
+HitInfo raySphereIntersect(Ray r, Sphere sphere){
+  vec3 oc = r.origin - sphere.center;
+  float a = dot(r.dir, r.dir);
+  float b = 2.0 * dot(oc, r.dir);
+  float c = dot(oc,oc) - sphere.radius*sphere.radius;
+  float discriminant = b*b - 4*a*c;
+  if(discriminant < 0){
+    return {false};
+  }
+  float sq = sqrt(discriminant);
+  float t = (-b - sq) / (2.0*a);
+  if(t < 0.001f) t = (-b + sq) / (2.0*a);
+  if(t < 0.001f) return {false};
+  vec3 hitPoint = r.origin + r.dir*t;
+  vec3 normal = (hitPoint - sphere.center).normalize();
+  return {true, t, sphere.color, normal, sphere.roughness, sphere.emmission};
+}
+
+HitInfo rayFloorIntersect(Ray r, float floorHeight){
+  if(fabsf(r.dir.y) < 1e-6) return {false};
+  float t = (floorHeight-r.origin.y) / r.dir.y;
+  if(t < 0){
+    return {false};
+  }
+  vec3 normal = floorHeight > 0 ? vec3{0, -1, 0} : vec3{0, 1, 0};
+  vec3 hitPoint = r.origin + r.dir*t;
+  vec3 color  = (((int)(hitPoint.x) + (int)(hitPoint.z)) & 1) == 0 ? vec3{255, 255, 255} : vec3{33, 33, 33};
+  return {true, t, color, normal, 1.f, 0.f};
+}
+
+HitInfo castRay(Ray r){
+  HitInfo closest = {false, 1e30f};
+  for(Sphere s : worldSpheres){
+    HitInfo h = raySphereIntersect(r, s);
+    if(h.isHit && h.dist < closest.dist){
+      closest = h;
+    }
+  }
+  {
+    HitInfo h = rayFloorIntersect(r, -1);
+    if(h.isHit && h.dist < closest.dist){
+      closest = h;
+    }
+  }
+  return closest;
+}
+
+vec3 randomUnitVector(){
+  return {rand()/(float)RAND_MAX, rand()/(float)RAND_MAX, rand()/(float)RAND_MAX};
+}
+
+vec3 reflect(vec3 dir, vec3 normal, float roughness){
+  return ((dir - normal * 2.0 * dot(dir, normal)) + randomUnitVector()*roughness).normalize();
+}
+
+vec3 trace(int x, int y){
+  float dx = ((x / (float)winWIDTH) * 2 - 1) * camTanHalf;
+  float dy = (1 - (y / (float)winHEIGHT) * 2) * camTanHalf / aspect;
+  vec3 origin = cam.position, dir = vec3{dx, dy, 1}.normalize();
+  vec3 light = {0, 0, 0};
+  vec3 throughput = {1, 1, 1};
+  int MaxBounces = 3;
+  for(int i = 0; i < MaxBounces; i++){
+    HitInfo info = castRay({origin, dir});
+    if(!info.isHit){
+      light += throughput * vec3{0.07f, 0.10f, 0.14f};
+      break;
+    }
+    if(info.emmission > 0){
+      light += throughput*info.emmission;
+      break;
+    }
+    throughput *= info.color/255.0f;
+    origin = origin + dir*info.dist + info.normal*0.001f;
+    dir = reflect(dir, info.normal, info.roughness);
+  }
+  return light*255;
+}
+
+void render(){
+  for(int y = 0; y < winHEIGHT; y++){
+    for(int x = 0; x < winWIDTH; x++){
+      vec3 color = trace(x, y);
+      putPixel(x, y, rgb(clampByte(color.x), clampByte(color.y), clampByte(color.z)));
+    } 
+  }
+}
+
 int main(){
   openWindow(winWIDTH, winHEIGHT, "XTracer");
   setTargetFPS(0);
+  worldSpheres.push_back({{0, 0, 3}, {0, 128, 255}, 1.0f, 1.0f, 0.0f});
+  worldSpheres.push_back({{0, 5, 0}, {255, 255, 127}, 3.0f, 0.0f, 10.0f});
   float ft = 0.49;
   while(windowOpen()){
     float dt = getDeltaTime();
@@ -17,6 +115,8 @@ int main(){
       ft = 0;
       setWindowTitle("XTracer | FPS: " + to_string((int)floor(getFPS())));
     }
+    trig();
+    render();
     drawScreen();
   }
   closeWindow();
