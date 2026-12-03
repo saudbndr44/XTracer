@@ -1,5 +1,5 @@
 #include "lib\window.h"
-#include "structs.h"
+#include "lib\structs.h"
 #include <cmath>
 using namespace std;
 
@@ -9,7 +9,7 @@ Camera cam = {{0, 0, 0}, 90, 0, 0};
 int main(){
   openWindow(winWIDTH, winHEIGHT, "XTracer");
   setTargetFPS(0);
-  float ft = 0.499999;
+  float ft = 0.49;
   while(windowOpen()){
     float dt = getDeltaTime();
     ft += dt;

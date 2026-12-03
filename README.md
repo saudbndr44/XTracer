@@ -1,2 +1,3 @@
 # XTracer
-Ray Tracer
+
+This is a Software Ray tracer (CPU Ray tracer) that simulates real light.
