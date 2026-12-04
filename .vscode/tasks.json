@@ -9,8 +9,9 @@
       "args": [
         "-std=c++17",
         "-pthread",
-        "-O2",
+        "-O3",
         "-march=native",
+        "-ffast-math",
         "-Wall",
         "-Ilibs",
         "${file}",
