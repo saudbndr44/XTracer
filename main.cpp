@@ -114,12 +114,11 @@ vec3 RotateX(vec3 p){
   };
 }
 
-vec3 trace(int x, int y){
-  float offset = 2.f;
-  float offsetx = offset * clamp(rnd(), -1.f, 1.f);
-  float offsety = offset * clamp(rnd(), -1.f, 1.f);
-  float dx = (((x / (float)winWIDTH) * 2 - 1) + ((1*offsetx)/(winWIDTH/2))) * camTanHalf;
-  float dy = ((1 - (y / (float)winHEIGHT) * 2) + ((1*offsety)/(winHEIGHT/2))) * camTanHalf / aspect;
+vec3 trace(float x, float y){
+  x += rnd()*2.5;
+  y += rnd()*2.5;
+  float dx = ((x / (float)winWIDTH) * 2 - 1) * camTanHalf;
+  float dy = (1 - (y / (float)winHEIGHT) * 2) * camTanHalf / aspect;
   vec3 origin = cam.position, dir = RotateY(RotateX(vec3{dx, dy, 1}.normalize()));
   vec3 light = {0, 0, 0};
   vec3 throughput = {1, 1, 1};
@@ -165,7 +164,8 @@ struct Player{
   vec3 velocity;
 };
 Player p = {{0, 0, 0}, {0, 0, 0}};
-float moveSpeed = 0.35f;
+float moveSpeed = 20.f;
+float friction = 8.f;
 void UpdateCamera(float dt){
   bool moved = 0;
   int dx, dy;
@@ -203,12 +203,12 @@ void UpdateCamera(float dt){
     wish.z -= rightZ;
   }
   wish = wish.normalize();
-  p.velocity += wish;
-  p.velocity *= 0.90f;
+  p.velocity += wish*moveSpeed*dt;
+  p.velocity *= exp(-friction * dt);
   if(abs(p.velocity.x) < (1e-1) && abs(p.velocity.y) < (1e-1) && abs(p.velocity.z) < (1e-1)){
     p.velocity = {0, 0, 0};
   }
-  p.position += p.velocity*moveSpeed*dt;
+  p.position += p.velocity*dt;
   moved |= p.velocity.x != 0 || p.velocity.y != 0 || p.velocity.z != 0 || abs(dx) > 0 || abs(dy) > 0;
   if(moved){
     accum.clear();
