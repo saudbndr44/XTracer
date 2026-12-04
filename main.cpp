@@ -10,9 +10,13 @@ float aspect = winWIDTH/(float)winHEIGHT;
 Camera cam = {{0, 0, 0}, 110, 0, 0};
 #define PI 3.141592654
 float camTanHalf;
+float sinH, cosH;
+float sinV, cosV;
 vector<Sphere> worldSpheres;
 void trig(){
   camTanHalf = tanf(cam.fovX * (PI/180) * 0.5);
+  sinH = sin(cam.camRight); cosH = cos(cam.camRight);
+  sinV = sin(cam.camUp); cosV = cos(cam.camUp);
 }
 
 HitInfo raySphereIntersect(Ray r, Sphere sphere){
@@ -111,9 +115,8 @@ vec3 trace(int x, int y){
 
 vector<vec3> accum(winWIDTH*winHEIGHT);
 int framesRendered = 1;
-
+int SPP = 2;
 void render(){
-  int SPP = 2;
   #pragma omp parallel for schedule(dynamic, 4)
   for(int y = 0; y < winHEIGHT; y++){
     for(int x = 0; x < winWIDTH; x++){
@@ -128,12 +131,54 @@ void render(){
   }
 }
 
+struct Player{
+  vec3 position;
+  vec3 velocity;
+};
+Player p = {{0, 0, 0}, {0, 0, 0}};
+float moveSpeed = 3.f;
+void UpdateCamera(float dt){
+  float forwardX = sinH;
+  float forwardZ = cosH;
+  float rightX =   cosH;
+  float rightZ =  -sinH;
+  vec3 wish = {0, 0, 0};
+  if(isKeyDown('W')){
+    wish.x += forwardX;
+    wish.z += forwardZ;
+  }
+  if(isKeyDown('S')){
+    wish.x -= forwardX;
+    wish.z -= forwardZ;
+  }
+  if(isKeyDown('D')){
+    wish.x += rightX;
+    wish.z += rightZ;
+  }
+  if(isKeyDown('A')){
+    wish.x -= rightX;
+    wish.z -= rightZ;
+  }
+  wish.normalize();
+  p.position += wish*moveSpeed*dt;
+  if(p.position.x != cam.position.x || p.position.y != cam.position.y || p.position.z != cam.position.z){
+    accum.clear();
+    accum.resize(winWIDTH*winHEIGHT);
+    framesRendered = 1;
+    SPP = 1;
+  }else{
+    SPP = 2;
+  }
+  cam.position = p.position;
+}
+
 int main(){
   openWindow(winWIDTH, winHEIGHT, "XTracer");
   setTargetFPS(0);
   worldSpheres.push_back({{-2, 0, 5}, {255, 0, 0}, 1.0f, 0.0f, 1.0f});
   worldSpheres.push_back({{ 0, 0, 5}, {0, 255, 0}, 1.0f, 0.0f, 1.0f});
   worldSpheres.push_back({{ 2, 0, 5}, {0, 0, 255}, 1.0f, 0.0f, 1.0f});
+  worldSpheres.push_back({{ 0, 3, 5}, {222, 222, 222}, 1.0f, 0.08f, 0.0f});
   float ft = 0.49;
   while(windowOpen()){
     float dt = getDeltaTime();
@@ -143,6 +188,7 @@ int main(){
       setWindowTitle("XTracer | FPS: " + to_string((int)floor(getFPS())));
     }
     trig();
+    UpdateCamera(dt);
     render();
     drawScreen();
     framesRendered++;
