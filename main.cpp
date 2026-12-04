@@ -127,7 +127,7 @@ vec3 trace(int x, int y){
   for(int i = 0; i < MaxBounces; i++){
     HitInfo info = castRay({origin, dir});
     if(!info.isHit){
-      light += throughput * (vec3{0, 0, 0}/255);
+      light += throughput * (vec3{12, 12, 24}/255);
       break;
     }
     if(info.emmission > 0){
