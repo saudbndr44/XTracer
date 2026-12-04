@@ -16,8 +16,8 @@ float sinV, cosV;
 vector<Sphere> worldSpheres;
 void trig(){
   camTanHalf = tanf(cam.fovX * (PI/180) * 0.5);
-  sinH = sin(cam.camRight+180); cosH = cos(cam.camRight+180);
-  sinV = sin(cam.camUp+90); cosV = cos(cam.camUp+90);
+  sinH = sin(cam.camRight*(PI/180)+180); cosH = cos(cam.camRight*(PI/180)+180);
+  sinV = sin(cam.camUp*(PI/180)+90); cosV = cos(cam.camUp*(PI/180)+90);
 }
 
 HitInfo raySphereIntersect(Ray r, Sphere sphere){
@@ -135,7 +135,7 @@ vec3 trace(float x, float y){
       break;
     }
     throughput *= info.color/255.0f;
-    origin = origin + dir*info.dist + info.normal*0.001f;
+    origin = origin + dir*info.dist + info.normal*0.0001f;
     dir = reflect(dir, info.normal, info.roughness);
   }
   return light*255;
@@ -143,7 +143,7 @@ vec3 trace(float x, float y){
 
 vector<vec3> accum(winWIDTH*winHEIGHT);
 int framesRendered = 1;
-int SPP = 2;
+int SPP;
 void render(){
   #pragma omp parallel for schedule(dynamic, 4)
   for(int y = 0; y < winHEIGHT; y++){
@@ -170,14 +170,15 @@ void UpdateCamera(float dt){
   bool moved = 0;
   int dx, dy;
   getMouseDelta(dx, dy);
-  cam.camRight += dx*0.001f;
-  cam.camUp    += dy*0.001f;
+  cam.camRight += dx*0.08f;
+  cam.camUp    += dy*0.08f;
+  cam.camUp = clamp(cam.camUp, -90.f, 90.f);
   if(isKeyDown('I')){
-    cam.fovX -= 40*dt;
+    cam.fovX -= 20*dt;
     moved = 1;
   }
   if(isKeyDown('K')){
-    cam.fovX += 40*dt;
+    cam.fovX += 20*dt;
     moved = 1;
   }
   trig();
