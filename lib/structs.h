@@ -79,6 +79,7 @@ struct vec3{
   float x, y, z;
   vec3 normalize(){
     float sqr = sqrt(x*x + y*y + z*z);
+    if(abs(sqr) < 1e-6) return {0, 0, 0};
     return vec3{x/sqr, y/sqr, z/sqr};
   }
 };

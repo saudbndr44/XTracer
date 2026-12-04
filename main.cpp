@@ -1,5 +1,6 @@
 #include "lib\window.h"
 #include "lib\structs.h"
+#include <algorithm>
 #include <cmath>
 #include <omp.h>
 using namespace std;
@@ -8,15 +9,15 @@ const int winWIDTH  = 1920/1.5;
 const int winHEIGHT = 1080/1.5;
 float aspect = winWIDTH/(float)winHEIGHT;
 Camera cam = {{0, 0, 0}, 110, 0, 0};
-#define PI 3.141592654
+#define PI 3.14159265
 float camTanHalf;
 float sinH, cosH;
 float sinV, cosV;
 vector<Sphere> worldSpheres;
 void trig(){
   camTanHalf = tanf(cam.fovX * (PI/180) * 0.5);
-  sinH = sin(cam.camRight); cosH = cos(cam.camRight);
-  sinV = sin(cam.camUp); cosV = cos(cam.camUp);
+  sinH = sin(cam.camRight+180); cosH = cos(cam.camRight+180);
+  sinV = sin(cam.camUp+90); cosV = cos(cam.camUp+90);
 }
 
 HitInfo raySphereIntersect(Ray r, Sphere sphere){
@@ -66,6 +67,15 @@ HitInfo castRay(Ray r){
   return closest;
 }
 
+vec2 SampleEquirectangularUV(vec3 dir) {
+  
+  float u = atan2(dir.z, dir.x) / (2.0f * PI) + 0.5f;
+  
+  float v = asin(clamp(dir.y, -1.0f, 1.0f)) / PI + 0.5f;
+  
+  return vec2{u, v};
+}
+
 thread_local uint32_t rngState = 123456789u;
 float rnd(){
   rngState ^= rngState << 13;
@@ -88,17 +98,36 @@ vec3 reflect(vec3 dir, vec3 normal, float roughness){
   return (mirror + (diffuse - mirror) * roughness).normalize();
 }
 
+vec3 RotateY(vec3 p){
+  return{
+    p.x * cosH - p.z*sinH,
+    p.y,
+    p.x * sinH + p.z*cosH,
+  };
+}
+
+vec3 RotateX(vec3 p){
+  return{
+    p.x,
+    p.y * sinV + p.z*cosV,
+    p.y * cosV - p.z*sinV,
+  };
+}
+
 vec3 trace(int x, int y){
-  float dx = ((x / (float)winWIDTH) * 2 - 1) * camTanHalf;
-  float dy = (1 - (y / (float)winHEIGHT) * 2) * camTanHalf / aspect;
-  vec3 origin = cam.position, dir = vec3{dx, dy, 1}.normalize();
+  float offset = 2.f;
+  float offsetx = offset * clamp(rnd(), -1.f, 1.f);
+  float offsety = offset * clamp(rnd(), -1.f, 1.f);
+  float dx = (((x / (float)winWIDTH) * 2 - 1) + ((1*offsetx)/(winWIDTH/2))) * camTanHalf;
+  float dy = ((1 - (y / (float)winHEIGHT) * 2) + ((1*offsety)/(winHEIGHT/2))) * camTanHalf / aspect;
+  vec3 origin = cam.position, dir = RotateY(RotateX(vec3{dx, dy, 1}.normalize()));
   vec3 light = {0, 0, 0};
   vec3 throughput = {1, 1, 1};
-  int MaxBounces = 5;
+  int MaxBounces = 20;
   for(int i = 0; i < MaxBounces; i++){
     HitInfo info = castRay({origin, dir});
     if(!info.isHit){
-      light += throughput * vec3{0.14f, 0.16f, 0.22f};
+      light += throughput * (vec3{0, 0, 0}/255);
       break;
     }
     if(info.emmission > 0){
@@ -136,12 +165,26 @@ struct Player{
   vec3 velocity;
 };
 Player p = {{0, 0, 0}, {0, 0, 0}};
-float moveSpeed = 3.f;
+float moveSpeed = 0.35f;
 void UpdateCamera(float dt){
-  float forwardX = sinH;
-  float forwardZ = cosH;
-  float rightX =   cosH;
-  float rightZ =  -sinH;
+  bool moved = 0;
+  int dx, dy;
+  getMouseDelta(dx, dy);
+  cam.camRight += dx*0.001f;
+  cam.camUp    += dy*0.001f;
+  if(isKeyDown('I')){
+    cam.fovX -= 40*dt;
+    moved = 1;
+  }
+  if(isKeyDown('K')){
+    cam.fovX += 40*dt;
+    moved = 1;
+  }
+  trig();
+  float forwardX =  sinH;
+  float forwardZ = -cosH;
+  float rightX =    cosH;
+  float rightZ =    sinH;
   vec3 wish = {0, 0, 0};
   if(isKeyDown('W')){
     wish.x += forwardX;
@@ -159,9 +202,15 @@ void UpdateCamera(float dt){
     wish.x -= rightX;
     wish.z -= rightZ;
   }
-  wish.normalize();
-  p.position += wish*moveSpeed*dt;
-  if(p.position.x != cam.position.x || p.position.y != cam.position.y || p.position.z != cam.position.z){
+  wish = wish.normalize();
+  p.velocity += wish;
+  p.velocity *= 0.90f;
+  if(abs(p.velocity.x) < (1e-1) && abs(p.velocity.y) < (1e-1) && abs(p.velocity.z) < (1e-1)){
+    p.velocity = {0, 0, 0};
+  }
+  p.position += p.velocity*moveSpeed*dt;
+  moved |= p.velocity.x != 0 || p.velocity.y != 0 || p.velocity.z != 0 || abs(dx) > 0 || abs(dy) > 0;
+  if(moved){
     accum.clear();
     accum.resize(winWIDTH*winHEIGHT);
     framesRendered = 1;
@@ -175,10 +224,12 @@ void UpdateCamera(float dt){
 int main(){
   openWindow(winWIDTH, winHEIGHT, "XTracer");
   setTargetFPS(0);
-  worldSpheres.push_back({{-2, 0, 5}, {255, 0, 0}, 1.0f, 0.0f, 1.0f});
-  worldSpheres.push_back({{ 0, 0, 5}, {0, 255, 0}, 1.0f, 0.0f, 1.0f});
-  worldSpheres.push_back({{ 2, 0, 5}, {0, 0, 255}, 1.0f, 0.0f, 1.0f});
-  worldSpheres.push_back({{ 0, 3, 5}, {222, 222, 222}, 1.0f, 0.08f, 0.0f});
+  lockCursor();
+  setFullscreen(1);
+  worldSpheres.push_back({{ -3, 0, 5}, {255, 128, 64}, 1.0f, 0.9f, 0.0f});
+  worldSpheres.push_back({{ 0, 0, 5}, {128, 255, 64}, 1.0f, 0.9f, 0.0f});
+  worldSpheres.push_back({{ 3, 0, 5}, {64, 128, 255}, 1.0f, 0.9f, 0.0f});
+  worldSpheres.push_back({{ 0, 8, 5}, {255, 255, 255}, 3.0f, 1.f, 5.f});
   float ft = 0.49;
   while(windowOpen()){
     float dt = getDeltaTime();
@@ -187,7 +238,6 @@ int main(){
       ft = 0;
       setWindowTitle("XTracer | FPS: " + to_string((int)floor(getFPS())));
     }
-    trig();
     UpdateCamera(dt);
     render();
     drawScreen();
