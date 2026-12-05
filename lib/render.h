@@ -142,29 +142,6 @@ vec3 trace(float x, float y){
 static vector<vec3> accum(winWIDTH*winHEIGHT);
 static int framesRendered = 1;
 static int SPP;
-vector<vec3> blurred(winWIDTH*winHEIGHT);
-vec3 setAccumBlurred(){
-  for(int y = 0; y < winHEIGHT; y++){
-    for(int x = 0; x < winWIDTH; x++){
-      int i = y*winWIDTH+x;
-      if(y == 0 || y == winHEIGHT-1 || x == 0 || x == winWIDTH-1){
-        blurred[i] = accum[i];
-        continue;
-      } 
-      blurred[i] += accum[(y + 1)*winWIDTH+(x + 1)];
-      blurred[i] += accum[(y + 1)*winWIDTH+(x + 0)];
-      blurred[i] += accum[(y + 1)*winWIDTH+(x - 1)];
-      blurred[i] += accum[(y + 0)*winWIDTH+(x + 1)];
-      blurred[i] += accum[(y + 0)*winWIDTH+(x + 0)];
-      blurred[i] += accum[(y + 0)*winWIDTH+(x - 1)];
-      blurred[i] += accum[(y - 1)*winWIDTH+(x + 1)];
-      blurred[i] += accum[(y - 1)*winWIDTH+(x + 0)];
-      blurred[i] += accum[(y - 1)*winWIDTH+(x - 1)];
-      blurred[i] /= 9;
-
-    }
-  }
-}
 
 void render(){
   #pragma omp parallel for schedule(dynamic, 4)

@@ -1,2 +1,2 @@
-const int winWIDTH  = 1920/1;
-const int winHEIGHT = 1080/1;
+const int winWIDTH  = 1920/2;
+const int winHEIGHT = 1080/2;
