@@ -36,11 +36,12 @@
 
 ## Build and Run
 
-[Add your build command and how to launch the program here.]
+# Windows:
+- `g++ -std=c++17 -pthread -O3 -march=native -fopenmp -ffast-math -fno-math-errno -flto -Wall -Ilibs main.cpp -o main.exe -lgdi32 -lSDL3`
 
 ## Controls
 
-[List the camera controls, e.g. movement keys and mouse behavior.]
+- WASD for movement, mouse for looking around
 
 ## Project Structure
 
@@ -49,4 +50,4 @@
 
 ## Future Ideas
 
-adding a denoiser, adding cubes and triangles
+- Adding a denoiser, cubes and triangles
