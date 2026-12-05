@@ -4,12 +4,11 @@
 
 ## Screenshots
 
-<img width="1919" height="1079" alt="image" src="https://github.com/user-attachments/assets/d2e8628e-9a87-4313-8a17-80f8e1258306" />
+<img width="1919" height="1079" alt="XTracer render 1" src="https://github.com/user-attachments/assets/d2e8628e-9a87-4313-8a17-80f8e1258306" />
 
-<img width="1919" height="1079" alt="Screenshot 2026-12-04 165919" src="https://github.com/user-attachments/assets/28c9f80b-89b3-444f-90c6-aa29767f97db" />
+<img width="1919" height="1079" alt="XTracer render 2" src="https://github.com/user-attachments/assets/28c9f80b-89b3-444f-90c6-aa29767f97db" />
 
-<img width="1919" height="1079" alt="Screenshot 2026-12-04 165658" src="https://github.com/user-attachments/assets/29022556-556f-4c65-8899-261073a840d4" />
-
+<img width="1919" height="1079" alt="XTracer render 3" src="https://github.com/user-attachments/assets/29022556-556f-4c65-8899-261073a840d4" />
 
 ## What It Can Do
 
@@ -32,25 +31,22 @@
 
 ## Requirements
 
-- A C++ compiler with OpenMP support: \[your compiler\]
+- A C++ compiler with OpenMP support: [your compiler]
 - The window library included in the project (`lib/window.h`)
 
 ## Build and Run
 
-&#91; `g++ -std=c++17 -pthread -O3 -march=native -fopenmp -ffast-math -fno-math-errno -flto -Wall -Ilibs main.cpp -o main.exe -lgdi32 -lSDL3`
+[Add your build command and how to launch the program here.]
 
 ## Controls
 
-&#91;[W|A|S|D] for movement, move the mouse to look around
+[List the camera controls, e.g. movement keys and mouse behavior.]
 
 ## Project Structure
 
 - `lib/window.h`: handles the window and displaying the image
-- &#91;main.cpp: the ray tracer itself
+- [main source file]: the ray tracer itself
 
 ## Future Ideas
 
-&#91;Adding Cubes and triangles
-
-
-
+[Optional: things you want to add next.]
