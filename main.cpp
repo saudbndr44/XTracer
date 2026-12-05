@@ -115,14 +115,14 @@ vec3 RotateX(vec3 p){
 }
 
 vec3 trace(float x, float y){
-  x += rnd()*2.5;
-  y += rnd()*2.5;
+  x += rnd();
+  y += rnd();
   float dx = ((x / (float)winWIDTH) * 2 - 1) * camTanHalf;
   float dy = (1 - (y / (float)winHEIGHT) * 2) * camTanHalf / aspect;
   vec3 origin = cam.position, dir = RotateY(RotateX(vec3{dx, dy, 1}.normalize()));
   vec3 light = {0, 0, 0};
   vec3 throughput = {1, 1, 1};
-  int MaxBounces = 20;
+  int MaxBounces = 8;
   for(int i = 0; i < MaxBounces; i++){
     HitInfo info = castRay({origin, dir});
     if(!info.isHit){
@@ -133,6 +133,25 @@ vec3 trace(float x, float y){
       throughput *= info.color/255.0f;
       light += throughput*info.emmission;
       break;
+    }else{
+      for(Sphere x : worldSpheres){
+        if(x.emmission <= 0) continue;
+        Ray a = {origin, (x.center - origin).normalize()};
+        for(Sphere s : worldSpheres){
+          HitInfo h = raySphereIntersect(a, s);
+          if(h.isHit && h.emmission == x.emmission && h.color.x == x.color.x && h.color.y == x.color.y && h.color.z == x.color.z){
+            throughput *= h.color/255.0f;
+            light += throughput*info.emmission;
+          }
+        }
+        {
+          HitInfo h = rayFloorIntersect(a, -1);
+          if(h.isHit && h.emmission == x.emmission && h.color.x == x.color.x && h.color.y == x.color.y && h.color.z == x.color.z){
+            throughput *= h.color/255.0f;
+            light += throughput*info.emmission;
+          }
+        }
+      }
     }
     throughput *= info.color/255.0f;
     origin = origin + dir*info.dist + info.normal*0.0001f;
@@ -227,9 +246,9 @@ int main(){
   setTargetFPS(0);
   lockCursor();
   setFullscreen(1);
-  worldSpheres.push_back({{ -3, 0, 5}, {255, 128, 64}, 1.0f, 0.9f, 0.0f});
-  worldSpheres.push_back({{ 0, 0, 5}, {128, 255, 64}, 1.0f, 0.9f, 0.0f});
-  worldSpheres.push_back({{ 3, 0, 5}, {64, 128, 255}, 1.0f, 0.9f, 0.0f});
+  worldSpheres.push_back({{ -3, 0, 5}, {255, 128, 64}, 1.0f, 1.0f, 0.0f});
+  worldSpheres.push_back({{ 0, 0, 5}, {128, 255, 64}, 1.0f, 1.0f, 0.0f});
+  worldSpheres.push_back({{ 3, 0, 5}, {64, 128, 255}, 1.0f, 1.0f, 0.0f});
   worldSpheres.push_back({{ 0, 8, 5}, {255, 255, 255}, 3.0f, 1.f, 5.f});
   float ft = 0.49;
   while(windowOpen()){
