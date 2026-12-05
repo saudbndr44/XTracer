@@ -49,4 +49,4 @@
 
 ## Future Ideas
 
-[Optional: things you want to add next.]
+adding a denoiser, adding cubes and triangles

@@ -8,6 +8,8 @@
       "command": "C:\\msys64\\ucrt64\\bin\\g++.exe",
       "args": [
         "-std=c++17",
+        "-D__CRT__NO_INLINE",
+        "-Wno-stringop-overread",
         "-pthread",
         "-O3",
         "-march=native",
@@ -38,6 +40,8 @@
       "command": "C:\\msys64\\ucrt64\\bin\\g++.exe",
       "args": [
         "-std=c++17",
+        "-D__CRT__NO_INLINE",
+        "-Wno-stringop-overread",
         "-g",
         "-O0",
         "-Wall",

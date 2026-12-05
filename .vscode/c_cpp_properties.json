@@ -8,7 +8,8 @@
       "cStandard": "c17",
       "cppStandard": "c++17",
       "includePath": ["${workspaceFolder}/**"],
-      "defines": []
+      "defines": ["__CRT__NO_INLINE"],
+      "compilerArgs": ["-Wno-stringop-overread"]
     }
   ],
   "version": 4
