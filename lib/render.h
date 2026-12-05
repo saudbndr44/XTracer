@@ -5,13 +5,13 @@
 #include <omp.h>
 using namespace std;
 
-inline float aspect = winWIDTH/(float)winHEIGHT;
+static float aspect = winWIDTH/(float)winHEIGHT;
 Camera cam = {{0, 0, 0}, 110, 0, 0};
+static float camTanHalf;
+static float sinH, cosH;
+static float sinV, cosV;
 #define PI 3.14159265
-inline float camTanHalf;
-inline float sinH, cosH;
-inline float sinV, cosV;
-inline vector<Sphere> worldSpheres;
+static vector<Sphere> worldSpheres;
 void trig(){
   camTanHalf = tanf(cam.fovX * (PI/180) * 0.5);
   sinH = sin(cam.camRight*(PI/180)+180); cosH = cos(cam.camRight*(PI/180)+180);
@@ -74,7 +74,7 @@ vec2 SampleEquirectangularUV(vec3 dir) {
   return vec2{u, v};
 }
 
-inline thread_local uint32_t rngState = 123456789u;
+static thread_local uint32_t rngState = 123456789u;
 float rnd(){
   rngState ^= rngState << 13;
   rngState ^= rngState >> 17;
@@ -131,25 +131,6 @@ vec3 trace(float x, float y){
       throughput *= info.color/255.0f;
       light += throughput*info.emmission;
       break;
-    }else{
-      for(Sphere x : worldSpheres){
-        if(x.emmission <= 0) continue;
-        Ray a = {origin, (x.center - origin).normalize()};
-        for(Sphere s : worldSpheres){
-          HitInfo h = raySphereIntersect(a, s);
-          if(h.isHit && h.emmission == x.emmission && h.color.x == x.color.x && h.color.y == x.color.y && h.color.z == x.color.z){
-            throughput *= h.color/255.0f;
-            light += throughput*info.emmission;
-          }
-        }
-        {
-          HitInfo h = rayFloorIntersect(a, -1);
-          if(h.isHit && h.emmission == x.emmission && h.color.x == x.color.x && h.color.y == x.color.y && h.color.z == x.color.z){
-            throughput *= h.color/255.0f;
-            light += throughput*info.emmission;
-          }
-        }
-      }
     }
     throughput *= info.color/255.0f;
     origin = origin + dir*info.dist + info.normal*0.0001f;
@@ -158,9 +139,33 @@ vec3 trace(float x, float y){
   return light*255;
 }
 
-inline vector<vec3> accum(winWIDTH*winHEIGHT);
-inline int framesRendered = 1;
-inline int SPP;
+static vector<vec3> accum(winWIDTH*winHEIGHT);
+static int framesRendered = 1;
+static int SPP;
+vector<vec3> blurred(winWIDTH*winHEIGHT);
+vec3 setAccumBlurred(){
+  for(int y = 0; y < winHEIGHT; y++){
+    for(int x = 0; x < winWIDTH; x++){
+      int i = y*winWIDTH+x;
+      if(y == 0 || y == winHEIGHT-1 || x == 0 || x == winWIDTH-1){
+        blurred[i] = accum[i];
+        continue;
+      } 
+      blurred[i] += accum[(y + 1)*winWIDTH+(x + 1)];
+      blurred[i] += accum[(y + 1)*winWIDTH+(x + 0)];
+      blurred[i] += accum[(y + 1)*winWIDTH+(x - 1)];
+      blurred[i] += accum[(y + 0)*winWIDTH+(x + 1)];
+      blurred[i] += accum[(y + 0)*winWIDTH+(x + 0)];
+      blurred[i] += accum[(y + 0)*winWIDTH+(x - 1)];
+      blurred[i] += accum[(y - 1)*winWIDTH+(x + 1)];
+      blurred[i] += accum[(y - 1)*winWIDTH+(x + 0)];
+      blurred[i] += accum[(y - 1)*winWIDTH+(x - 1)];
+      blurred[i] /= 9;
+
+    }
+  }
+}
+
 void render(){
   #pragma omp parallel for schedule(dynamic, 4)
   for(int y = 0; y < winHEIGHT; y++){
