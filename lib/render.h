@@ -238,3 +238,7 @@ void UpdateCamera(float dt){
   }
   cam.position = p.position;
 }
+
+void addSphere(Sphere s){
+  worldSpheres.push_back(s);
+}
