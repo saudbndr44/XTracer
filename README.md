@@ -37,17 +37,20 @@
 
 ## Build and Run
 
-&#91;Add your build command and how to launch the program here.\]
+&#91;`g++ -std=c++17 -pthread -O3 -march=native -fopenmp -ffast-math -fno-math-errno -flto -Wall -Ilibs main.cpp -o main.exe -lgdi32 -lSDL3`
 
 ## Controls
 
-&#91;List the camera controls, e.g. movement keys and mouse behavior.\]
+&#91;[W|A|S|D] for movement, move the mouse to look around
 
 ## Project Structure
 
 - `lib/window.h`: handles the window and displaying the image
-- &#91;main source file\]: the ray tracer itself
+- &#91;main.cpp: the ray tracer itself
 
 ## Future Ideas
 
-&#91;Optional: things you want to add next.\]
+&#91;Adding Cubes and triangles
+
+
+
