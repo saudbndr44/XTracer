@@ -4,6 +4,8 @@
 
 ## Screenshots
 
+<img width="1919" height="1079" alt="image" src="https://github.com/user-attachments/assets/b0a37150-18d4-484e-b6f5-cd7ad6de1f45" />
+
 <img width="1919" height="1079" alt="XTracer render 1" src="https://github.com/user-attachments/assets/d2e8628e-9a87-4313-8a17-80f8e1258306" />
 
 <img width="1919" height="1079" alt="XTracer render 2" src="https://github.com/user-attachments/assets/28c9f80b-89b3-444f-90c6-aa29767f97db" />
