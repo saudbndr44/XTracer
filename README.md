@@ -38,7 +38,7 @@
 
 ## Build and Run
 
-# Windows:
+### Windows:
 - `g++ -std=c++17 -pthread -O3 -march=native -fopenmp -ffast-math -fno-math-errno -flto -Wall -Ilibs main.cpp -o main.exe -lgdi32 -lSDL3`
 
 ## Controls
