@@ -185,7 +185,8 @@ struct Sphere{
 };
 
 struct Cube{
-  vec3 center;
+  vec3 minCorner;
+  vec3 maxCorner;
   vec3 color;
   float radius;
   float roughness;

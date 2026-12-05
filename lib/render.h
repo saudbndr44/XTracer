@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <omp.h>
+#include <iostream>
 using namespace std;
 
 static float aspect = winWIDTH/(float)winHEIGHT;
@@ -14,8 +15,9 @@ static float sinV, cosV;
 static vector<Sphere> worldSpheres;
 void trig(){
   camTanHalf = tanf(cam.fovX * (PI/180) * 0.5);
-  sinH = sin(cam.camRight*(PI/180)+180); cosH = cos(cam.camRight*(PI/180)+180);
-  sinV = sin(cam.camUp*(PI/180)+90); cosV = cos(cam.camUp*(PI/180)+90);
+  cam.camRight = fmod(cam.camRight, 360.0f);
+  sinH = sinf((cam.camRight+180)*(PI/180)); cosH = cosf((cam.camRight+180)*(PI/180));
+  sinV = sinf((cam.camUp+90)*(PI/180)); cosV = cosf((cam.camUp+90)*(PI/180));
 }
 
 HitInfo raySphereIntersect(Ray r, Sphere sphere){
@@ -122,6 +124,7 @@ vec3 trace(float x, float y){
   vec3 throughput = {1, 1, 1};
   int MaxBounces = 8;
   for(int i = 0; i < MaxBounces; i++){
+    if(throughput.x == 0 && throughput.y == 0 && throughput.z == 0) break;
     HitInfo info = castRay({origin, dir});
     if(!info.isHit){
       light += throughput * (vec3{12, 12, 24}/255);
@@ -156,6 +159,7 @@ void render(){
       putPixel(x, y, rgb(clampByte(avg.x), clampByte(avg.y), clampByte(avg.z)));
     } 
   }
+  framesRendered++;
 }
 
 struct Player{
@@ -189,23 +193,27 @@ void UpdateCamera(float dt){
   if(isKeyDown('W')){
     wish.x += forwardX;
     wish.z += forwardZ;
+    moved = 1;
   }
   if(isKeyDown('S')){
     wish.x -= forwardX;
     wish.z -= forwardZ;
+    moved = 1;
   }
   if(isKeyDown('D')){
     wish.x += rightX;
     wish.z += rightZ;
+    moved = 1;
   }
   if(isKeyDown('A')){
     wish.x -= rightX;
     wish.z -= rightZ;
+    moved = 1;
   }
   wish = wish.normalize();
   p.velocity += wish*moveSpeed*dt;
   p.velocity *= exp(-friction * dt);
-  if(abs(p.velocity.x) < (1e-1) && abs(p.velocity.y) < (1e-1) && abs(p.velocity.z) < (1e-1)){
+  if(abs(p.velocity.x) < (1e-2) && abs(p.velocity.y) < (1e-2) && abs(p.velocity.z) < (1e-2)){
     p.velocity = {0, 0, 0};
   }
   p.position += p.velocity*dt;
@@ -214,9 +222,9 @@ void UpdateCamera(float dt){
     accum.clear();
     accum.resize(winWIDTH*winHEIGHT);
     framesRendered = 1;
-    SPP = 1;
+    SPP = samplesPerPixel;
   }else{
-    SPP = 2;
+    SPP = samplesPerPixel;
   }
   cam.position = p.position;
 }

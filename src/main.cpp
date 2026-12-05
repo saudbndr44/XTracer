@@ -1,5 +1,5 @@
-#include "lib\window.h"
-#include "lib\render.h"
+#include "..\lib\window.h"
+#include "..\lib\render.h"
 
 int main(){
   openWindow(winWIDTH, winHEIGHT, "XTracer");
@@ -21,7 +21,6 @@ int main(){
     UpdateCamera(dt);
     render();
     drawScreen();
-    framesRendered++;
   }
   closeWindow();
   return 0;

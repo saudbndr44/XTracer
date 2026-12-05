@@ -48,7 +48,7 @@
 ## Project Structure
 
 - `lib/window.h`: handles the window and displaying the image
-- `main.cpp`: the ray tracer itself
+- `src/main.cpp`: the ray tracer itself
 
 ## Future Ideas
 
